@@ -8,6 +8,7 @@ const API = import.meta.env.VITE_API_URL;
 function App() {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
+
     const [token, setToken] = useState(
         localStorage.getItem("token") || ""
     );
@@ -17,13 +18,15 @@ function App() {
     const [course, setCourse] = useState("");
     const [message, setMessage] = useState("");
 
+    const [editId, setEditId] = useState(null);
+
     const [popup, setPopup] = useState({
         open: false,
         title: "",
         text: ""
     });
 
-    // Show popup
+    // SHOW POPUP
     const showPopup = (title, text) => {
         setPopup({
             open: true,
@@ -32,7 +35,7 @@ function App() {
         });
     };
 
-    // Close popup
+    // CLOSE POPUP
     const closePopup = () => {
         setPopup({
             open: false,
@@ -41,7 +44,7 @@ function App() {
         });
     };
 
-    // Fetch students
+    // FETCH STUDENTS
     const fetchStudents = async (jwtToken = token) => {
         try {
             const response = await axios.get(
@@ -63,21 +66,24 @@ function App() {
         }
     };
 
-    // Fetch students when token exists
+    // FETCH STUDENTS WHEN TOKEN EXISTS
     useEffect(() => {
         if (token) {
             fetchStudents(token);
         }
     }, [token]);
 
-    // Login
+    // LOGIN
     const handleLogin = async (e) => {
         e.preventDefault();
 
         try {
             const response = await axios.post(
                 `${API}/login`,
-                { username, password }
+                {
+                    username,
+                    password
+                }
             );
 
             const receivedToken = response.data.token;
@@ -100,18 +106,19 @@ function App() {
         }
     };
 
-    // Add student
+    // ADD OR UPDATE STUDENT
     const addStudent = async (e) => {
         e.preventDefault();
 
         const normalizedName = name.trim().toLowerCase();
         const normalizedCourse = course.trim().toLowerCase();
 
-        // Check duplicate student
+        // CHECK DUPLICATE STUDENT
         const alreadyExists = students.some(
             (s) =>
-                s.name?.trim().toLowerCase() === normalizedName &&
-                s.course?.trim().toLowerCase() === normalizedCourse
+                s.id !== editId &&
+                s.name.trim().toLowerCase() === normalizedName &&
+                s.course.trim().toLowerCase() === normalizedCourse
         );
 
         if (alreadyExists) {
@@ -123,40 +130,63 @@ function App() {
         }
 
         try {
-            await axios.post(
-                `${API}/students`,
-                {
-                    name: name.trim(),
-                    course: course.trim()
-                },
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`
+            if (editId !== null) {
+
+                // UPDATE EXISTING STUDENT
+                await axios.put(
+                    `${API}/students/${editId}`,
+                    {
+                        name: name.trim(),
+                        course: course.trim()
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`
+                        }
                     }
-                }
-            );
+                );
+
+                showPopup(
+                    "Success",
+                    "Student updated successfully!"
+                );
+
+            } else {
+
+                // ADD NEW STUDENT
+                await axios.post(
+                    `${API}/students`,
+                    {
+                        name: name.trim(),
+                        course: course.trim()
+                    },
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`
+                        }
+                    }
+                );
+
+                showPopup(
+                    "Success",
+                    "Student added successfully!"
+                );
+            }
 
             setName("");
             setCourse("");
+            setEditId(null);
             setMessage("");
 
             await fetchStudents();
 
-            showPopup(
-                "Success",
-                "Student added successfully!"
-            );
-
         } catch (error) {
             const status = error.response?.status;
+
             const backendMsg =
                 error.response?.data?.message || "";
 
-            if (
-                status === 409 ||
-                backendMsg.toLowerCase().includes("already exists") ||
-                backendMsg.toLowerCase().includes("duplicate")
-            ) {
+            if (status === 409) {
                 showPopup(
                     "Duplicate Record",
                     "Student already exists!"
@@ -164,13 +194,29 @@ function App() {
             } else {
                 showPopup(
                     "Error",
-                    backendMsg || "Unable to add student"
+                    backendMsg || "Unable to save student"
                 );
             }
         }
     };
 
-    // Delete student
+    // EDIT STUDENT
+    const editStudent = (student) => {
+        setEditId(student.id);
+        setName(student.name);
+        setCourse(student.course);
+
+        setMessage("");
+    };
+
+    // CANCEL EDIT
+    const cancelEdit = () => {
+        setEditId(null);
+        setName("");
+        setCourse("");
+    };
+
+    // DELETE STUDENT
     const deleteStudent = async (id) => {
         try {
             await axios.delete(
@@ -183,7 +229,6 @@ function App() {
             );
 
             await fetchStudents();
-            setMessage("");
 
             showPopup(
                 "Success",
@@ -199,12 +244,15 @@ function App() {
         }
     };
 
-    // Logout
+    // LOGOUT
     const logout = () => {
         localStorage.removeItem("token");
 
         setToken("");
         setStudents([]);
+        setName("");
+        setCourse("");
+        setEditId(null);
         setMessage("");
 
         showPopup(
@@ -220,7 +268,7 @@ function App() {
 
             <p className="message">{message}</p>
 
-            {/* Custom Popup */}
+            {/* CUSTOM POPUP */}
             {popup.open && (
                 <div
                     className="modal-backdrop"
@@ -248,7 +296,7 @@ function App() {
 
             {!token ? (
 
-                // Login Form
+                // LOGIN FORM
                 <form
                     onSubmit={handleLogin}
                     className="login"
@@ -282,7 +330,7 @@ function App() {
 
             ) : (
 
-                // Student Dashboard
+                // STUDENT DASHBOARD
                 <div>
 
                     <h2>Student Dashboard</h2>
@@ -297,14 +345,20 @@ function App() {
                         Get Students
                     </button>
 
-                    {/* Add Student Form */}
+                    {/* ADD / EDIT FORM */}
                     <form
                         onSubmit={addStudent}
                         className="add-form"
                     >
-                        <h3>Add New Student</h3>
+
+                        <h3>
+                            {editId !== null
+                                ? "Edit Student"
+                                : "Add New Student"}
+                        </h3>
 
                         <input
+                            type="text"
                             placeholder="Student Name"
                             value={name}
                             onChange={(e) =>
@@ -314,6 +368,7 @@ function App() {
                         />
 
                         <input
+                            type="text"
                             placeholder="Course"
                             value={course}
                             onChange={(e) =>
@@ -323,11 +378,23 @@ function App() {
                         />
 
                         <button type="submit">
-                            Add Student
+                            {editId !== null
+                                ? "Update Student"
+                                : "Add Student"}
                         </button>
+
+                        {editId !== null && (
+                            <button
+                                type="button"
+                                onClick={cancelEdit}
+                            >
+                                Cancel
+                            </button>
+                        )}
+
                     </form>
 
-                    {/* Student List */}
+                    {/* STUDENT LIST */}
                     <h3>Student List</h3>
 
                     <table>
@@ -343,11 +410,22 @@ function App() {
                         <tbody>
                             {students.map((student) => (
                                 <tr key={student.id}>
+
                                     <td>{student.id}</td>
+
                                     <td>{student.name}</td>
+
                                     <td>{student.course}</td>
 
                                     <td>
+                                        <button
+                                            onClick={() =>
+                                                editStudent(student)
+                                            }
+                                        >
+                                            Edit
+                                        </button>
+
                                         <button
                                             onClick={() =>
                                                 deleteStudent(student.id)
@@ -356,6 +434,7 @@ function App() {
                                             Delete
                                         </button>
                                     </td>
+
                                 </tr>
                             ))}
                         </tbody>
