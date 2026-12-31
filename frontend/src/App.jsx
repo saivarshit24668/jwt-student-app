@@ -1,92 +1,138 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
 import "./App.css";
- 
+
 const API = import.meta.env.VITE_API_URL;
- 
+
+
 function App() {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [token, setToken] = useState(
-        localStorage.getItem("token") || ""
+        localStorage.getItem("token")  ""
     );
     const [students, setStudents] = useState([]);
     const [name, setName] = useState("");
     const [course, setCourse] = useState("");
     const [message, setMessage] = useState("");
- 
-    // Login and receive the JWT from Express
+    const [popup, setPopup] = useState({ open: false, title: "", text: "" });
+
+    const showPopup = (title, text) => {
+        setPopup({ open: true, title, text });
+    };
+
+    const closePopup = () => {
+        setPopup({ open: false, title: "", text: "" });
+    };
+
+    // Fetch existing students on reload if a token is already stored
+    useEffect(() => {
+        if (token) {
+            fetchStudents(token);
+        }
+    }, []);
+
+    // Login and receive JWT token
     const handleLogin = async (e) => {
         e.preventDefault();
- 
+
         try {
             const response = await axios.post(
                 `${API}/login`,
                 { username, password }
             );
- 
+
             const receivedToken = response.data.token;
- 
+
             localStorage.setItem("token", receivedToken);
             setToken(receivedToken);
             setMessage("Login successful!");
- 
+
             await fetchStudents(receivedToken);
         } catch (error) {
             setMessage(
-                error.response?.data?.message || "Login failed"
+                error.response?.data?.message  "Login failed"
             );
         }
     };
- 
-    // Call a protected API with the Bearer token
+
+    // Fetch students using JWT token
     const fetchStudents = async (jwtToken = token) => {
         try {
             const response = await axios.get(
-                `${API}/students`,
+                ${API}/students,
                 {
                     headers: {
-                        Authorization: `Bearer ${jwtToken}`
+                        Authorization: Bearer ${jwtToken}
                     }
                 }
             );
- 
-            setStudents(response.data.students);
+
+            setStudents(response.data.students  []);
         } catch (error) {
             setMessage(
-                error.response?.data?.message ||
+                error.response?.data?.message 
                 "Unable to fetch students"
             );
         }
     };
- 
-    // Add a student
+
+    // Add a student (with duplicate check + backend 409 handling)
     const addStudent = async (e) => {
         e.preventDefault();
- 
+
+        const normalizedName = name.trim().toLowerCase();
+        const normalizedCourse = course.trim().toLowerCase();
+
+        const alreadyExists = students.some(
+            (s) =>
+                s.name?.trim().toLowerCase() === normalizedName &&
+                s.course?.trim().toLowerCase() === normalizedCourse
+        );
+
+        if (alreadyExists) {
+            showPopup(
+                "Duplicate Record",
+                Student "${name.trim()}" in "${course.trim()}" already exists.
+            );
+            return;
+        }
+
         try {
             await axios.post(
-                `${API}/students`,
-                { name, course },
+                ${API}/students,
+                { name: name.trim(), course: course.trim() },
                 {
                     headers: {
-                        Authorization: `Bearer ${token}`
+                        Authorization: Bearer ${token}
                     }
                 }
             );
- 
+
             setName("");
             setCourse("");
             setMessage("Student added successfully!");
-            await fetchStudents();
+			
+await fetchStudents();
         } catch (error) {
-            setMessage(
-                error.response?.data?.message ||
-                "Unable to add student"
-            );
+            const status = error.response?.status;
+            const backendMsg = error.response?.data?.message  "";
+
+            if (
+                status === 409 
+                backendMsg.toLowerCase().includes("already exist") 
+                backendMsg.toLowerCase().includes("duplicate")
+            ) {
+                showPopup(
+                    "Duplicate Record",
+                    backendMsg  "Student already exists."
+                );
+            } else {
+                setMessage(backendMsg  "Unable to add student");
+            }
         }
     };
- 
+
     // Delete a student
     const deleteStudent = async (id) => {
         try {
@@ -98,16 +144,16 @@ function App() {
                     }
                 }
             );
- 
+
             await fetchStudents();
             setMessage("Student deleted successfully!");
         } catch (error) {
             setMessage(
-                error.response?.data?.message || "Delete failed"
+                error.response?.data?.message  "Delete failed"
             );
         }
     };
- 
+
     // Logout
     const logout = () => {
         localStorage.removeItem("token");
@@ -115,67 +161,86 @@ function App() {
         setStudents([]);
         setMessage("Logged out successfully");
     };
- 
+
     return (
         <div className="container">
             <h1>Secure Student Management</h1>
+
             <p className="message">{message}</p>
- 
+
+            {popup.open && (
+                <div className="modal-backdrop" onClick={closePopup}>
+                    <div
+                        className="modal-card"
+                        role="dialog"
+                        aria-modal="true"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <h3>{popup.title}</h3>
+                        <p>{popup.text}</p>
+                        <button type="button" onClick={closePopup}>
+                            OK
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {!token ? (
                 <form onSubmit={handleLogin} className="login">
                     <h2>User Login</h2>
- 
+
                     <input
                         type="text"
                         placeholder="Username"
                         value={username}
-                        onChange={e => setUsername(e.target.value)}
+                        onChange={(e) => setUsername(e.target.value)}
                         required
                     />
- 
+
                     <input
                         type="password"
                         placeholder="Password"
                         value={password}
-                        onChange={e => setPassword(e.target.value)}
+                        onChange={(e) => setPassword(e.target.value)}
                         required
                     />
- 
+
                     <button type="submit">Login</button>
                 </form>
             ) : (
                 <div>
                     <h2>Student Dashboard</h2>
+
                     <p>JWT Authentication Successful!</p>
- 
+
                     <button onClick={logout}>Logout</button>
+
                     <button onClick={() => fetchStudents()}>
                         Get Students
                     </button>
- 
+
                     <form onSubmit={addStudent} className="add-form">
                         <h3>Add New Student</h3>
- 
+
                         <input
                             placeholder="Student Name"
                             value={name}
-                            onChange={e => setName(e.target.value)}
+                            onChange={(e) => setName(e.target.value)}
                             required
                         />
- 
+
                         <input
                             placeholder="Course"
                             value={course}
-                            onChange={e => setCourse(e.target.value)}
+                            onChange={(e) => setCourse(e.target.value)}
                             required
                         />
- 
+
                         <button type="submit">Add Student</button>
                     </form>
- 
+
                     <h3>Student List</h3>
- 
-                    <table>
+<table>
                         <thead>
                             <tr>
                                 <th>ID</th>
@@ -184,9 +249,9 @@ function App() {
                                 <th>Action</th>
                             </tr>
                         </thead>
- 
+
                         <tbody>
-                            {students.map(student => (
+                            {students.map((student) => (
                                 <tr key={student.id}>
                                     <td>{student.id}</td>
                                     <td>{student.name}</td>
@@ -209,5 +274,5 @@ function App() {
         </div>
     );
 }
- 
+
 export default App;

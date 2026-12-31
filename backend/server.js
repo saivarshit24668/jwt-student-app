@@ -117,6 +117,20 @@ app.post("/api/students", verifyToken, (req, res) => {
             message: "Name and course are required"
         });
     }
+
+    const normalizedName=name.trim().toLowerCase();
+    const normalizedCourse=course.trim().toLowerCase();
+
+    const existingStudent = students.some(
+        s => s.name.trim().toLowerCase() === normalizedName &&
+                s.course.trim().toLowerCase() === normalizedCourse
+    );
+ 
+    if (existingStudent) {
+        return res.status(400).json({
+            message: "Student already exists"
+        });
+    }
  
     const newStudent = {
         id: Date.now(),
