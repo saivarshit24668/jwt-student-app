@@ -61,31 +61,40 @@ function App() {
     };
  
     // Add a student
-    const addStudent = async (e) => {
-        e.preventDefault();
- 
-        try {
-            await axios.post(
-                `${API}/students`,
-                { name, course },
-                {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
+    
+// Add a student
+const addStudent = async (e) => {
+    e.preventDefault();
+
+    try {
+        await axios.post(
+            `${API}/students`,
+            { name, course },
+            {
+                headers: {
+                    Authorization: `Bearer ${token}`
                 }
-            );
- 
-            setName("");
-            setCourse("");
-            setMessage("Student added successfully!");
-            await fetchStudents();
-        } catch (error) {
-            setMessage(
+            }
+        );
+
+        setName("");
+        setCourse("");
+        alert("Student added successfully!");
+
+        await fetchStudents();
+
+    } catch (error) {
+        if (error.response?.status === 409) {
+            alert("Duplicate student not allowed!");
+        } else {
+            alert(
                 error.response?.data?.message ||
                 "Unable to add student"
             );
         }
-    };
+    }
+};
+
  
     // Delete a student
     const deleteStudent = async (id) => {
