@@ -289,96 +289,129 @@ function App() {
 
                         <div>
                             <h2>Student Dashboard</h2>
-                            <p>JWT Authentication Successful!</p>
+                            <p className="dashboard-subtitle">
+                                JWT Authentication Successful!
+                            </p>
                         </div>
 
-                        <img
-                            src={PROFILE_IMAGE}
-                            alt="Profile"
-                            className="dashboard-profile-image"
-                        />
+                        <div className="dashboard-header-actions">
+                            <img
+                                src={PROFILE_IMAGE}
+                                alt="Profile"
+                                className="dashboard-profile-image"
+                            />
+                            <button className="btn-logout" onClick={logout}>
+                                Logout
+                            </button>
+                        </div>
 
                     </div>
 
-                    <button onClick={logout}>Logout</button>
+                    <div className="form-card">
+                        <form onSubmit={addStudent} className="add-form">
 
-                    <button onClick={() => fetchStudents()}>
-                        Get Students
-                    </button>
+                            <h3>
+                                {editId !== null
+                                    ? "Edit Student"
+                                    : "Add New Student"}
+                            </h3>
 
-                    <form onSubmit={addStudent} className="add-form">
+                            <div className="form-row">
+                                <input
+                                    type="text"
+                                    placeholder="Student Name"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    required
+                                />
 
+                                <input
+                                    type="text"
+                                    placeholder="Course"
+                                    value={course}
+                                    onChange={(e) => setCourse(e.target.value)}
+                                    required
+                                />
+
+                                <button type="submit">
+                                    {editId !== null
+                                        ? "Update Student"
+                                        : "Add Student"}
+                                </button>
+
+                                {editId !== null && (
+                                    <button
+                                        type="button"
+                                        className="btn-secondary"
+                                        onClick={cancelEdit}
+                                    >
+                                        Cancel
+                                    </button>
+                                )}
+                            </div>
+
+                        </form>
+                    </div>
+
+                    <div className="list-header">
                         <h3>
-                            {editId !== null
-                                ? "Edit Student"
-                                : "Add New Student"}
+                            Student List
+                            <span className="count-badge">{students.length}</span>
                         </h3>
 
-                        <input
-                            type="text"
-                            placeholder="Student Name"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            required
-                        />
-
-                        <input
-                            type="text"
-                            placeholder="Course"
-                            value={course}
-                            onChange={(e) => setCourse(e.target.value)}
-                            required
-                        />
-
-                        <button type="submit">
-                            {editId !== null
-                                ? "Update Student"
-                                : "Add Student"}
+                        <button
+                            className="btn-secondary"
+                            onClick={() => fetchStudents()}
+                        >
+                            Get Students
                         </button>
+                    </div>
 
-                        {editId !== null && (
-                            <button type="button" onClick={cancelEdit}>
-                                Cancel
-                            </button>
-                        )}
-
-                    </form>
-
-                    <h3>Student List</h3>
-
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Name</th>
-                                <th>Course</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {students.map((student) => (
-                                <tr key={student.id}>
-                                    <td>{student.id}</td>
-                                    <td>{student.name}</td>
-                                    <td>{student.course}</td>
-                                    <td>
-                                        <button
-                                            onClick={() => editStudent(student)}
-                                        >
-                                            Edit
-                                        </button>
-
-                                        <button
-                                            onClick={() => deleteStudent(student.id)}
-                                        >
-                                            Delete
-                                        </button>
-                                    </td>
+                    <div className="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Course</th>
+                                    <th>Action</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+
+                            <tbody>
+                                {students.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="4" className="empty-row">
+                                            No students found. Add one above to get started.
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    students.map((student) => (
+                                        <tr key={student.id}>
+                                            <td>{student.id}</td>
+                                            <td>{student.name}</td>
+                                            <td>{student.course}</td>
+                                            <td className="action-cell">
+                                                <button
+                                                    className="btn-edit"
+                                                    onClick={() => editStudent(student)}
+                                                >
+                                                    Edit
+                                                </button>
+
+                                                <button
+                                                    className="btn-delete"
+                                                    onClick={() => deleteStudent(student.id)}
+                                                >
+                                                    Delete
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
 
                 </div>
 
