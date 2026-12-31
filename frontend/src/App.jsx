@@ -4,6 +4,7 @@ import axios from "axios";
 import "./App.css";
 
 const API = import.meta.env.VITE_API_URL;
+const PROFILE_IMAGE = "/login-photo.png";
 
 function App() {
     const [username, setUsername] = useState("");
@@ -17,7 +18,6 @@ function App() {
     const [name, setName] = useState("");
     const [course, setCourse] = useState("");
     const [message, setMessage] = useState("");
-
     const [editId, setEditId] = useState(null);
 
     const [popup, setPopup] = useState({
@@ -26,25 +26,14 @@ function App() {
         text: ""
     });
 
-    // SHOW POPUP
     const showPopup = (title, text) => {
-        setPopup({
-            open: true,
-            title,
-            text
-        });
+        setPopup({ open: true, title, text });
     };
 
-    // CLOSE POPUP
     const closePopup = () => {
-        setPopup({
-            open: false,
-            title: "",
-            text: ""
-        });
+        setPopup({ open: false, title: "", text: "" });
     };
 
-    // FETCH STUDENTS
     const fetchStudents = async (jwtToken = token) => {
         try {
             const response = await axios.get(
@@ -57,7 +46,6 @@ function App() {
             );
 
             setStudents(response.data.students || []);
-
         } catch (error) {
             setMessage(
                 error.response?.data?.message ||
@@ -66,24 +54,19 @@ function App() {
         }
     };
 
-    // FETCH STUDENTS WHEN TOKEN EXISTS
     useEffect(() => {
         if (token) {
             fetchStudents(token);
         }
     }, [token]);
 
-    // LOGIN
     const handleLogin = async (e) => {
         e.preventDefault();
 
         try {
             const response = await axios.post(
                 `${API}/login`,
-                {
-                    username,
-                    password
-                }
+                { username, password }
             );
 
             const receivedToken = response.data.token;
@@ -96,7 +79,6 @@ function App() {
                 "Login Successful",
                 "Welcome to Student Management!"
             );
-
         } catch (error) {
             showPopup(
                 "Login Failed",
@@ -106,14 +88,12 @@ function App() {
         }
     };
 
-    // ADD OR UPDATE STUDENT
     const addStudent = async (e) => {
         e.preventDefault();
 
         const normalizedName = name.trim().toLowerCase();
         const normalizedCourse = course.trim().toLowerCase();
 
-        // CHECK DUPLICATE STUDENT
         const alreadyExists = students.some(
             (s) =>
                 s.id !== editId &&
@@ -122,17 +102,12 @@ function App() {
         );
 
         if (alreadyExists) {
-            showPopup(
-                "Duplicate Record",
-                "Student already exists!"
-            );
+            showPopup("Duplicate Record", "Student already exists!");
             return;
         }
 
         try {
             if (editId !== null) {
-
-                // UPDATE EXISTING STUDENT
                 await axios.put(
                     `${API}/students/${editId}`,
                     {
@@ -146,14 +121,8 @@ function App() {
                     }
                 );
 
-                showPopup(
-                    "Success",
-                    "Student updated successfully!"
-                );
-
+                showPopup("Success", "Student updated successfully!");
             } else {
-
-                // ADD NEW STUDENT
                 await axios.post(
                     `${API}/students`,
                     {
@@ -167,10 +136,7 @@ function App() {
                     }
                 );
 
-                showPopup(
-                    "Success",
-                    "Student added successfully!"
-                );
+                showPopup("Success", "Student added successfully!");
             }
 
             setName("");
@@ -179,44 +145,32 @@ function App() {
             setMessage("");
 
             await fetchStudents();
-
         } catch (error) {
-            const status = error.response?.status;
-
-            const backendMsg =
-                error.response?.data?.message || "";
-
-            if (status === 409) {
-                showPopup(
-                    "Duplicate Record",
-                    "Student already exists!"
-                );
+            if (error.response?.status === 409) {
+                showPopup("Duplicate Record", "Student already exists!");
             } else {
                 showPopup(
                     "Error",
-                    backendMsg || "Unable to save student"
+                    error.response?.data?.message ||
+                    "Unable to save student"
                 );
             }
         }
     };
 
-    // EDIT STUDENT
     const editStudent = (student) => {
         setEditId(student.id);
         setName(student.name);
         setCourse(student.course);
-
         setMessage("");
     };
 
-    // CANCEL EDIT
     const cancelEdit = () => {
         setEditId(null);
         setName("");
         setCourse("");
     };
 
-    // DELETE STUDENT
     const deleteStudent = async (id) => {
         try {
             await axios.delete(
@@ -230,11 +184,7 @@ function App() {
 
             await fetchStudents();
 
-            showPopup(
-                "Success",
-                "Student deleted successfully!"
-            );
-
+            showPopup("Success", "Student deleted successfully!");
         } catch (error) {
             showPopup(
                 "Delete Failed",
@@ -244,7 +194,6 @@ function App() {
         }
     };
 
-    // LOGOUT
     const logout = () => {
         localStorage.removeItem("token");
 
@@ -268,7 +217,6 @@ function App() {
 
             <p className="message">{message}</p>
 
-            {/* CUSTOM POPUP */}
             {popup.open && (
                 <div
                     className="modal-backdrop"
@@ -281,13 +229,8 @@ function App() {
                         onClick={(e) => e.stopPropagation()}
                     >
                         <h3>{popup.title}</h3>
-
                         <p>{popup.text}</p>
-
-                        <button
-                            type="button"
-                            onClick={closePopup}
-                        >
+                        <button type="button" onClick={closePopup}>
                             OK
                         </button>
                     </div>
@@ -296,60 +239,74 @@ function App() {
 
             {!token ? (
 
-                // LOGIN FORM
-                <form
-                    onSubmit={handleLogin}
-                    className="login"
-                >
-                    <h2>User Login</h2>
+                /* LOGIN PAGE */
 
-                    <input
-                        type="text"
-                        placeholder="Username"
-                        value={username}
-                        onChange={(e) =>
-                            setUsername(e.target.value)
-                        }
-                        required
-                    />
+                <div className="login-layout">
 
-                    <input
-                        type="password"
-                        placeholder="Password"
-                        value={password}
-                        onChange={(e) =>
-                            setPassword(e.target.value)
-                        }
-                        required
-                    />
+                    <div className="login-left">
+                        <h2>User Login</h2>
 
-                    <button type="submit">
-                        Login
-                    </button>
-                </form>
+                        <form onSubmit={handleLogin} className="login">
+
+                            <input
+                                type="text"
+                                placeholder="Username"
+                                value={username}
+                                onChange={(e) => setUsername(e.target.value)}
+                                required
+                            />
+
+                            <input
+                                type="password"
+                                placeholder="Password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                required
+                            />
+
+                            <button type="submit">Login</button>
+
+                        </form>
+                    </div>
+
+                    <div className="login-right">
+                        <img
+                            src={PROFILE_IMAGE}
+                            alt="Profile"
+                            className="login-profile-image"
+                        />
+                    </div>
+
+                </div>
 
             ) : (
 
-                // STUDENT DASHBOARD
-                <div>
+                /* DASHBOARD */
 
-                    <h2>Student Dashboard</h2>
+                <div className="dashboard">
 
-                    <p>JWT Authentication Successful!</p>
+                    <div className="dashboard-header">
 
-                    <button onClick={logout}>
-                        Logout
-                    </button>
+                        <div>
+                            <h2>Student Dashboard</h2>
+                            <p>JWT Authentication Successful!</p>
+                        </div>
+
+                        <img
+                            src={PROFILE_IMAGE}
+                            alt="Profile"
+                            className="dashboard-profile-image"
+                        />
+
+                    </div>
+
+                    <button onClick={logout}>Logout</button>
 
                     <button onClick={() => fetchStudents()}>
                         Get Students
                     </button>
 
-                    {/* ADD / EDIT FORM */}
-                    <form
-                        onSubmit={addStudent}
-                        className="add-form"
-                    >
+                    <form onSubmit={addStudent} className="add-form">
 
                         <h3>
                             {editId !== null
@@ -361,9 +318,7 @@ function App() {
                             type="text"
                             placeholder="Student Name"
                             value={name}
-                            onChange={(e) =>
-                                setName(e.target.value)
-                            }
+                            onChange={(e) => setName(e.target.value)}
                             required
                         />
 
@@ -371,9 +326,7 @@ function App() {
                             type="text"
                             placeholder="Course"
                             value={course}
-                            onChange={(e) =>
-                                setCourse(e.target.value)
-                            }
+                            onChange={(e) => setCourse(e.target.value)}
                             required
                         />
 
@@ -384,17 +337,13 @@ function App() {
                         </button>
 
                         {editId !== null && (
-                            <button
-                                type="button"
-                                onClick={cancelEdit}
-                            >
+                            <button type="button" onClick={cancelEdit}>
                                 Cancel
                             </button>
                         )}
 
                     </form>
 
-                    {/* STUDENT LIST */}
                     <h3>Student List</h3>
 
                     <table>
@@ -410,37 +359,29 @@ function App() {
                         <tbody>
                             {students.map((student) => (
                                 <tr key={student.id}>
-
                                     <td>{student.id}</td>
-
                                     <td>{student.name}</td>
-
                                     <td>{student.course}</td>
-
                                     <td>
                                         <button
-                                            onClick={() =>
-                                                editStudent(student)
-                                            }
+                                            onClick={() => editStudent(student)}
                                         >
                                             Edit
                                         </button>
 
                                         <button
-                                            onClick={() =>
-                                                deleteStudent(student.id)
-                                            }
+                                            onClick={() => deleteStudent(student.id)}
                                         >
                                             Delete
                                         </button>
                                     </td>
-
                                 </tr>
                             ))}
                         </tbody>
                     </table>
 
                 </div>
+
             )}
 
         </div>
