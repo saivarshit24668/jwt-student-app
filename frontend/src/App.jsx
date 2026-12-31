@@ -9,8 +9,8 @@ function App() {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [token, setToken] = useState(
-        localStorage.getItem("token")  ""
-    );
+    localStorage.getItem("token") || ""
+);
     const [students, setStudents] = useState([]);
     const [name, setName] = useState("");
     const [course, setCourse] = useState("");
