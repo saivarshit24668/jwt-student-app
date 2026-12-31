@@ -25,6 +25,7 @@ let students = [
     { id: 2, name: "Kiran", course: "ReactJS" },
     { id: 3, name: "Suresh", course: "Angular" }
 ];
+let nextStudentId = 4;
 
 // Initialize demo user
 async function initializeUser() {
@@ -39,7 +40,18 @@ async function initializeUser() {
 
 // LOGIN
 app.post("/api/login", async (req, res) => {
-    const { username, password } = req.body;
+    const { username, password } = req.body || {};
+
+    if (
+        typeof username !== "string" ||
+        typeof password !== "string" ||
+        !username.trim() ||
+        !password
+    ) {
+        return res.status(400).json({
+            message: "Username and password are required"
+        });
+    }
 
     const user = users.find(u => u.username === username);
 
@@ -139,7 +151,7 @@ app.post("/api/students", verifyToken, (req, res) => {
     }
 
     const newStudent = {
-        id: students.length + 1,
+        id: nextStudentId++,
         name: studentName,
         course: studentCourse
     };

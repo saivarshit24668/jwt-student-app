@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import "./App.css";
 
@@ -23,15 +23,27 @@ function App() {
     const [popup, setPopup] = useState({
         open: false,
         title: "",
-        text: ""
+        text: "",
+        variant: "error"
     });
 
-    const showPopup = (title, text) => {
-        setPopup({ open: true, title, text });
+    const showPopup = (title, text, variant = "error") => {
+        setPopup({ open: true, title, text, variant });
     };
 
     const closePopup = () => {
-        setPopup({ open: false, title: "", text: "" });
+        setPopup({ open: false, title: "", text: "", variant: "error" });
+    };
+
+    const handleSessionExpired = () => {
+        localStorage.removeItem("token");
+        setToken("");
+        setStudents([]);
+        setName("");
+        setCourse("");
+        setEditId(null);
+        setMessage("");
+        showPopup("Session Expired", "Please login again.", "error");
     };
 
     const fetchStudents = async (jwtToken = token) => {
@@ -47,17 +59,69 @@ function App() {
 
             setStudents(response.data.students || []);
         } catch (error) {
-            setMessage(
-                error.response?.data?.message ||
-                "Unable to fetch students"
-            );
+            const status = error.response?.status;
+            if (status === 401 || status === 403) {
+                handleSessionExpired();
+            } else {
+                setMessage(
+                    error.response?.data?.message ||
+                    "Unable to fetch students"
+                );
+            }
         }
     };
 
     useEffect(() => {
-        if (token) {
-            fetchStudents(token);
-        }
+        if (!token) return;
+
+        let cancelled = false;
+
+        const loadStudents = async () => {
+            try {
+                const response = await axios.get(
+                    `${API}/students`,
+                    {
+                        headers: {
+                            Authorization: `Bearer ${token}`
+                        }
+                    }
+                );
+
+                if (!cancelled) {
+                    setStudents(response.data.students || []);
+                }
+            } catch (error) {
+                if (cancelled) return;
+
+                const status = error.response?.status;
+                if (status === 401 || status === 403) {
+                    localStorage.removeItem("token");
+                    setToken("");
+                    setStudents([]);
+                    setName("");
+                    setCourse("");
+                    setEditId(null);
+                    setMessage("");
+                    setPopup({
+                        open: true,
+                        title: "Session Expired",
+                        text: "Please login again.",
+                        variant: "error"
+                    });
+                } else {
+                    setMessage(
+                        error.response?.data?.message ||
+                        "Unable to fetch students"
+                    );
+                }
+            }
+        };
+
+        loadStudents();
+
+        return () => {
+            cancelled = true;
+        };
     }, [token]);
 
     const handleLogin = async (e) => {
@@ -77,7 +141,8 @@ function App() {
 
             showPopup(
                 "Login Successful",
-                "Welcome to Student Management!"
+                "Welcome to Student Management!",
+                "success"
             );
         } catch (error) {
             showPopup(
@@ -121,7 +186,7 @@ function App() {
                     }
                 );
 
-                showPopup("Success", "Student updated successfully!");
+                showPopup("Success", "Student updated successfully!", "success");
             } else {
                 await axios.post(
                     `${API}/students`,
@@ -136,7 +201,7 @@ function App() {
                     }
                 );
 
-                showPopup("Success", "Student added successfully!");
+                showPopup("Success", "Student added successfully!", "success");
             }
 
             setName("");
@@ -146,7 +211,9 @@ function App() {
 
             await fetchStudents();
         } catch (error) {
-            if (error.response?.status === 409) {
+            if (error.response?.status === 401 || error.response?.status === 403) {
+                handleSessionExpired();
+            } else if (error.response?.status === 409) {
                 showPopup("Duplicate Record", "Student already exists!");
             } else {
                 showPopup(
@@ -182,15 +249,23 @@ function App() {
                 }
             );
 
+            if (editId === id) {
+                cancelEdit();
+            }
+
             await fetchStudents();
 
-            showPopup("Success", "Student deleted successfully!");
+            showPopup("Success", "Student deleted successfully!", "success");
         } catch (error) {
-            showPopup(
-                "Delete Failed",
-                error.response?.data?.message ||
-                "Unable to delete student"
-            );
+            if (error.response?.status === 401 || error.response?.status === 403) {
+                handleSessionExpired();
+            } else {
+                showPopup(
+                    "Delete Failed",
+                    error.response?.data?.message ||
+                    "Unable to delete student"
+                );
+            }
         }
     };
 
@@ -206,7 +281,8 @@ function App() {
 
         showPopup(
             "Logout Successful",
-            "You have logged out successfully!"
+            "You have logged out successfully!",
+            "success"
         );
     };
 
@@ -228,7 +304,15 @@ function App() {
                         aria-modal="true"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <h3>{popup.title}</h3>
+                        <h3
+                            className={
+                                popup.variant === "success"
+                                    ? "modal-title-success"
+                                    : "modal-title-error"
+                            }
+                        >
+                            {popup.title}
+                        </h3>
                         <p>{popup.text}</p>
                         <button type="button" onClick={closePopup}>
                             OK

@@ -149,7 +149,14 @@ button:active {
 
 .modal-card h3 {
     margin: 0 0 8px;
+}
+
+.modal-title-error {
     color: #b91c1c;
+}
+
+.modal-title-success {
+    color: #2f855a;
 }
 
 .modal-card p {
