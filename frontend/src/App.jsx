@@ -51,8 +51,8 @@ function App() {
             await fetchStudents(receivedToken);
         } catch (error) {
             setMessage(
-                error.response?.data?.message  "Login failed"
-            );
+    error.response?.data?.message || "Login failed"
+);
         }
     };
 
